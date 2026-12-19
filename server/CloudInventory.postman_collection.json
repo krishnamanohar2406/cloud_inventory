@@ -1,0 +1,307 @@
+{
+  "info": {
+    "_postman_id": "0a93eb18-9704-460e-9cbb-226a887a18bc",
+    "name": "CloudInventory API",
+    "description": "CRUD and status-history API checks. Set baseUrl to the API origin and /api prefix before running.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "resourceId",
+      "value": ""
+    },
+    {
+      "key": "resourceName",
+      "value": "CloudInventory API test resource"
+    },
+    {
+      "key": "apiToken",
+      "value": ""
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Resources",
+      "item": [
+        {
+          "name": "Create resource",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('resourceName', 'CloudInventory test ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created with HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Response contains resource data', function () { pm.expect(body.data.name).to.eql(pm.collectionVariables.get('resourceName')); });",
+                  "pm.collectionVariables.set('resourceId', body.data._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{resourceName}}\",\n  \"type\": \"VM\",\n  \"environment\": \"dev\",\n  \"provider\": \"AWS\",\n  \"region\": \"us-east-1\",\n  \"monthlyCost\": 25,\n  \"owner\": \"CloudInventory tests\",\n  \"tags\": [\"postman\", \"test\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/resources",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List resources (filter, search, sort, pagination)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('List returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('List includes pagination metadata', function () { pm.expect(body).to.have.property('data'); pm.expect(body).to.have.property('page'); pm.expect(body).to.have.property('limit'); pm.expect(body).to.have.property('total'); pm.expect(body).to.have.property('totalPages'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/resources?environment=dev&provider=AWS&search={{resourceName}}&sort=-monthlyCost&page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources"
+              ],
+              "query": [
+                {
+                  "key": "environment",
+                  "value": "dev"
+                },
+                {
+                  "key": "provider",
+                  "value": "AWS"
+                },
+                {
+                  "key": "search",
+                  "value": "{{resourceName}}"
+                },
+                {
+                  "key": "sort",
+                  "value": "-monthlyCost"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resource summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Summary returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Summary contains dashboard metrics', function () { pm.expect(body).to.have.property('totalResources'); pm.expect(body).to.have.property('totalMonthlyCost'); pm.expect(body.costByEnvironment).to.be.an('array'); pm.expect(body.costByProvider).to.be.an('array'); pm.expect(body.countByStatus).to.be.an('array'); pm.expect(body.top5MostExpensive).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/resources/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources",
+                "summary"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get resource",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Get resource returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returned resource ID matches', function () { pm.expect(pm.response.json().data._id).to.eql(pm.collectionVariables.get('resourceId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/resources/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources",
+                "{{resourceId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update resource",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Update returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Updated cost is returned', function () { pm.expect(pm.response.json().data.monthlyCost).to.eql(30); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monthlyCost\": 30,\n  \"owner\": \"CloudInventory API tests\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/resources/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources",
+                "{{resourceId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Change resource status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status change returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Status and history were updated', function () { pm.expect(body.data.status).to.eql('stopped'); pm.expect(body.data.statusHistory).to.have.lengthOf.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"stopped\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/resources/{{resourceId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources",
+                "{{resourceId}}",
+                "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete resource",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Delete returns HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/resources/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resources",
+                "{{resourceId}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

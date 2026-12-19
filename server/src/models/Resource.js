@@ -1,13 +1,17 @@
 const mongoose = require('mongoose');
-
-const statuses = ['running', 'stopped', 'maintenance', 'decommissioned'];
+const {
+  RESOURCE_TYPES,
+  ENVIRONMENTS,
+  PROVIDERS,
+  STATUSES,
+} = require('../constants/resource.constants');
 
 const statusHistorySchema = new mongoose.Schema({
   status: {
     type: String,
     enum: {
-      values: statuses,
-      message: 'Status must be one of: running, stopped, maintenance, decommissioned',
+      values: STATUSES,
+      message: `Status must be one of: ${STATUSES.join(', ')}`,
     },
     required: [true, 'Status is required'],
   },
@@ -29,24 +33,24 @@ const resourceSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Type is required'],
     enum: {
-      values: ['VM', 'Database', 'Storage', 'Container', 'LoadBalancer'],
-      message: 'Type must be one of: VM, Database, Storage, Container, LoadBalancer',
+      values: RESOURCE_TYPES,
+      message: `Type must be one of: ${RESOURCE_TYPES.join(', ')}`,
     },
   },
   environment: {
     type: String,
     required: [true, 'Environment is required'],
     enum: {
-      values: ['dev', 'staging', 'production'],
-      message: 'Environment must be one of: dev, staging, production',
+      values: ENVIRONMENTS,
+      message: `Environment must be one of: ${ENVIRONMENTS.join(', ')}`,
     },
   },
   provider: {
     type: String,
     required: [true, 'Provider is required'],
     enum: {
-      values: ['AWS', 'Azure', 'GCP', 'Other'],
-      message: 'Provider must be one of: AWS, Azure, GCP, Other',
+      values: PROVIDERS,
+      message: `Provider must be one of: ${PROVIDERS.join(', ')}`,
     },
   },
   region: {
@@ -58,8 +62,8 @@ const resourceSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Status is required'],
     enum: {
-      values: ['running', 'stopped', 'maintenance', 'decommissioned'],
-      message: 'Status must be one of: running, stopped, maintenance, decommissioned',
+      values: STATUSES,
+      message: `Status must be one of: ${STATUSES.join(', ')}`,
     },
     default: 'running',
   },
@@ -74,8 +78,16 @@ const resourceSchema = new mongoose.Schema({
     maxlength: [100, 'Owner cannot exceed 100 characters'],
   },
   tags: {
-    type: [{ type: String, trim: true }],
+    type: [{
+      type: String,
+      trim: true,
+      maxlength: [50, 'Tag cannot exceed 50 characters'],
+    }],
     default: [],
+    validate: {
+      validator: (tags) => Array.isArray(tags) && tags.length <= 50,
+      message: 'Tags cannot exceed 50 entries',
+    },
   },
   statusHistory: {
     type: [statusHistorySchema],

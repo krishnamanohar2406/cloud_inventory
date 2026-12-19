@@ -77,6 +77,16 @@ describe('Resource model validation', () => {
       'Monthly cost must be greater than or equal to 0'
     );
   });
+
+  it('rejects tags exceeding the entry and value limits', async () => {
+    const tooManyTags = new Resource(validResource({
+      tags: Array.from({ length: 51 }, (_, index) => `tag-${index}`),
+    }));
+    const longTag = new Resource(validResource({ tags: ['x'.repeat(51)] }));
+
+    await expect(tooManyTags.validate()).rejects.toThrow('Tags cannot exceed 50 entries');
+    await expect(longTag.validate()).rejects.toThrow('Tag cannot exceed 50 characters');
+  });
 });
 
 describe('createResourceSchema', () => {
@@ -91,5 +101,15 @@ describe('createResourceSchema', () => {
         }),
       ])
     );
+  });
+
+  it('rejects oversized tags before database operations', () => {
+    const tooManyTags = createResourceSchema.validate(validResource({
+      tags: Array.from({ length: 51 }, (_, index) => `tag-${index}`),
+    }));
+    const longTag = createResourceSchema.validate(validResource({ tags: ['x'.repeat(51)] }));
+
+    expect(tooManyTags.error.details[0].message).toBe('Tags cannot exceed 50 entries');
+    expect(longTag.error.details[0].message).toBe('Tag cannot exceed 50 characters');
   });
 });

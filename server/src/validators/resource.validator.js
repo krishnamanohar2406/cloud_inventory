@@ -1,9 +1,11 @@
 const Joi = require('joi');
-
-const resourceTypes = ['VM', 'Database', 'Storage', 'Container', 'LoadBalancer'];
-const environments = ['dev', 'staging', 'production'];
-const providers = ['AWS', 'Azure', 'GCP', 'Other'];
-const statuses = ['running', 'stopped', 'maintenance', 'decommissioned'];
+const {
+  RESOURCE_TYPES,
+  ENVIRONMENTS,
+  PROVIDERS,
+  STATUSES,
+  SORTABLE_FIELDS,
+} = require('../constants/resource.constants');
 
 const name = Joi.string()
   .trim()
@@ -17,30 +19,30 @@ const name = Joi.string()
   });
 
 const resourceType = Joi.string()
-  .valid(...resourceTypes)
+  .valid(...RESOURCE_TYPES)
   .messages({
-    'any.only': `Type must be one of: ${resourceTypes.join(', ')}`,
+    'any.only': `Type must be one of: ${RESOURCE_TYPES.join(', ')}`,
     'any.required': 'Type is required',
   });
 
 const environment = Joi.string()
-  .valid(...environments)
+  .valid(...ENVIRONMENTS)
   .messages({
-    'any.only': `Environment must be one of: ${environments.join(', ')}`,
+    'any.only': `Environment must be one of: ${ENVIRONMENTS.join(', ')}`,
     'any.required': 'Environment is required',
   });
 
 const provider = Joi.string()
-  .valid(...providers)
+  .valid(...PROVIDERS)
   .messages({
-    'any.only': `Provider must be one of: ${providers.join(', ')}`,
+    'any.only': `Provider must be one of: ${PROVIDERS.join(', ')}`,
     'any.required': 'Provider is required',
   });
 
 const status = Joi.string()
-  .valid(...statuses)
+  .valid(...STATUSES)
   .messages({
-    'any.only': `Status must be one of: ${statuses.join(', ')}`,
+    'any.only': `Status must be one of: ${STATUSES.join(', ')}`,
     'any.required': 'Status is required',
   });
 
@@ -62,7 +64,14 @@ const monthlyCost = Joi.number()
     'any.required': 'Monthly cost is required',
   });
 
-const tags = Joi.array().items(Joi.string().trim());
+const tags = Joi.array()
+  .items(Joi.string().trim().max(50).messages({
+    'string.max': 'Tag cannot exceed 50 characters',
+  }))
+  .max(50)
+  .messages({
+    'array.max': 'Tags cannot exceed 50 entries',
+  });
 
 const createResourceSchema = Joi.object({
   name: name.required(),
@@ -94,8 +103,37 @@ const changeResourceStatusSchema = Joi.object({
   status: status.required(),
 });
 
+const listResourcesQuerySchema = Joi.object({
+  environment,
+  status,
+  provider,
+  search: Joi.string().trim().max(100).messages({
+    'string.max': 'Search cannot exceed 100 characters',
+  }),
+  sort: Joi.string()
+    .valid(...SORTABLE_FIELDS, ...SORTABLE_FIELDS.map((field) => `-${field}`))
+    .default('-createdAt')
+    .messages({
+      'any.only': `Sort must be a sortable field, optionally prefixed with '-': ${SORTABLE_FIELDS.join(', ')}`,
+    }),
+  page: Joi.number().integer().min(1).default(1).messages({
+    'number.base': 'Page must be a number',
+    'number.integer': 'Page must be an integer',
+    'number.min': 'Page must be at least 1',
+  }),
+  limit: Joi.number().integer().min(1).max(50).default(10).messages({
+    'number.base': 'Limit must be a number',
+    'number.integer': 'Limit must be an integer',
+    'number.min': 'Limit must be at least 1',
+    'number.max': 'Limit cannot exceed 50',
+  }),
+}).messages({
+  'object.unknown': 'Unsupported query parameter',
+});
+
 module.exports = {
   createResourceSchema,
   updateResourceSchema,
   changeResourceStatusSchema,
+  listResourcesQuerySchema,
 };

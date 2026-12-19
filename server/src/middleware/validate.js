@@ -1,7 +1,7 @@
 const ApiError = require('../utils/ApiError');
 
-const validate = (schema) => (req, res, next) => {
-  const { error, value } = schema.validate(req.body, { abortEarly: false });
+const validate = (schema, source = 'body') => (req, res, next) => {
+  const { error, value } = schema.validate(req[source], { abortEarly: false });
 
   if (error) {
     const errors = error.details.map((detail) => ({
@@ -11,7 +11,11 @@ const validate = (schema) => (req, res, next) => {
     return next(ApiError.badRequest('Validation failed', errors));
   }
 
-  req.body = value;
+  if (source === 'query') {
+    req.validatedQuery = value;
+  } else {
+    req.body = value;
+  }
   return next();
 };
 

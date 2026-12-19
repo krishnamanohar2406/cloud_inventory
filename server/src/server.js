@@ -6,6 +6,10 @@ const connectDB = require('./config/db');
 
 const startServer = async () => {
   try {
+    if (!process.env.API_BEARER_TOKEN || process.env.API_BEARER_TOKEN.length < 32) {
+      throw new Error('API_BEARER_TOKEN must be configured with at least 32 characters');
+    }
+
     await connectDB();
     const port = Number(process.env.PORT) || 5000;
 
