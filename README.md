@@ -1,8 +1,24 @@
 # CloudInventory
 
-CloudInventory is a MERN application for small teams to keep an inventory of
-cloud infrastructure. Track resources, owners, status history, and monthly
-costs in one place to reduce forgotten infrastructure and surprise bills.
+CloudInventory is a shared infrastructure inventory and cost-awareness
+dashboard for small engineering, operations, and platform teams. As a team
+adds services across providers and environments, important details can become
+spread across cloud consoles, spreadsheets, and individual knowledge. This
+makes it difficult to tell what is running, who owns it, and whether it is
+still needed.
+
+CloudInventory brings those details into one searchable catalog. Each record
+describes a resource's type, provider, region, environment, owner, status,
+tags, and monthly cost. Teams can filter the inventory to find a resource or
+owner, review status history to understand lifecycle changes, and use the
+dashboard to see cost by environment or provider, resource counts by status,
+and the most expensive active resources.
+
+This helps teams make ownership clearer, spot costly or forgotten resources,
+plan cleanup work, and understand their recorded infrastructure spend before
+it becomes a surprise. CloudInventory is a manually maintained inventory; it
+does not discover resources or synchronize billing data directly from cloud
+providers, so teams should keep records up to date.
 
 ## Features
 
@@ -59,6 +75,11 @@ Controllers use the Mongoose model to read and write MongoDB documents.
 cloud_inventory/
 ├── README.md
 ├── .gitignore
+├── docs/
+│   └── screenshots/
+│       ├── dashboard.png
+│       ├── resource-detail.png
+│       └── resources.png
 ├── client/
 │   ├── .env.example
 │   ├── package.json
@@ -249,8 +270,37 @@ npm run build
 
 ## Screenshots
 
-- Dashboard: _Screenshot placeholder._
-- Resource list: _Screenshot placeholder._
-- Resource detail and history: _Screenshot placeholder._
+Captured from a local demo using sample inventory data.
+
+### Dashboard
+
+![CloudInventory dashboard showing resource totals, monthly costs, status distribution, and the most expensive resources.](docs/screenshots/dashboard.png)
+
+### Resource list
+
+![CloudInventory resource inventory with search, filters, ownership, costs, and status badges.](docs/screenshots/resources.png)
+
+### Resource detail and status history
+
+![CloudInventory resource details with status controls and a status-history timeline.](docs/screenshots/resource-detail.png)
 
 ## AI development experience
+
+During development, I used AI assistance through Code0 extension in VS Code and some external LLMs to
+implement and verify parts of CloudInventory.
+
+Important development tasks supported by AI assistance:
+
+- **Backend design and API implementation:** shaped the Mongoose resource
+  schema and Joi validation, then implemented CRUD, filtered and paginated
+  search, status-history updates, and the dashboard's MongoDB aggregation.
+- **Security and data integrity:** added bearer-token checks and CORS
+  configuration, and tightened request handling with escaped search input,
+  allowed sort fields, pagination limits, and matching Joi/Mongoose
+  constraints.
+- **Core user workflows:** built the React resource list and URL-based
+  filters, create/edit forms, dashboard charts, and resource details with
+  status controls and history.
+- **Testing and delivery:** added and ran Jest/Supertest API tests, checked
+  endpoint behavior with the Postman collection, and documented setup,
+  limitations, and screenshots in this README.
