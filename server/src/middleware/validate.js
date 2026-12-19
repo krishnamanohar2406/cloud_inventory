@@ -1,27 +1,18 @@
 const ApiError = require('../utils/ApiError');
 
-/**
- * Joi validation middleware factory
- * @param {Object} schema - Joi schema object with optional keys: body, query, params
- * @returns {Function} Express middleware
- */
 const validate = (schema) => (req, res, next) => {
-  const { error, value } = schema.validate(
-    { body: req.body, query: req.query, params: req.params },
-    { abortEarly: false, stripUnknown: true }
-  );
+  const { error, value } = schema.validate(req.body, { abortEarly: false });
 
   if (error) {
-    const errors = error.details.map(detail => detail.message);
+    const errors = error.details.map((detail) => ({
+      field: detail.path.length ? detail.path.join('.') : 'body',
+      message: detail.message,
+    }));
     return next(ApiError.badRequest('Validation failed', errors));
   }
 
-  // Replace req.body, req.query, req.params with validated values
-  if (value.body !== undefined) req.body = value.body;
-  if (value.query !== undefined) req.query = value.query;
-  if (value.params !== undefined) req.params = value.params;
-
-  next();
+  req.body = value;
+  return next();
 };
 
 module.exports = validate;

@@ -1,10 +1,15 @@
 const mongoose = require('mongoose');
 
+const statuses = ['running', 'stopped', 'maintenance', 'decommissioned'];
+
 const statusHistorySchema = new mongoose.Schema({
   status: {
     type: String,
-    enum: ['running', 'stopped', 'maintenance', 'decommissioned'],
-    required: true,
+    enum: {
+      values: statuses,
+      message: 'Status must be one of: running, stopped, maintenance, decommissioned',
+    },
+    required: [true, 'Status is required'],
   },
   changedAt: {
     type: Date,
@@ -18,6 +23,7 @@ const resourceSchema = new mongoose.Schema({
     required: [true, 'Name is required'],
     trim: true,
     maxlength: [100, 'Name cannot exceed 100 characters'],
+    minlength: [1, 'Name cannot be empty'],
   },
   type: {
     type: String,
@@ -60,7 +66,7 @@ const resourceSchema = new mongoose.Schema({
   monthlyCost: {
     type: Number,
     required: [true, 'Monthly cost is required'],
-    min: [0, 'Monthly cost must be >= 0'],
+    min: [0, 'Monthly cost must be greater than or equal to 0'],
   },
   owner: {
     type: String,
@@ -68,7 +74,7 @@ const resourceSchema = new mongoose.Schema({
     maxlength: [100, 'Owner cannot exceed 100 characters'],
   },
   tags: {
-    type: [String],
+    type: [{ type: String, trim: true }],
     default: [],
   },
   statusHistory: {
@@ -79,17 +85,21 @@ const resourceSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-// Case-insensitive unique index on name
 resourceSchema.index(
   { name: 1 },
   { unique: true, collation: { locale: 'en', strength: 2 } }
 );
 
-// Indexes for common queries
 resourceSchema.index({ environment: 1 });
 resourceSchema.index({ status: 1 });
 resourceSchema.index({ provider: 1 });
 resourceSchema.index({ type: 1 });
 resourceSchema.index({ createdAt: -1 });
+
+resourceSchema.pre('save', function addInitialStatusToHistory() {
+  if (this.isNew) {
+    this.statusHistory.push({ status: this.status });
+  }
+});
 
 module.exports = mongoose.model('Resource', resourceSchema);
