@@ -1,0 +1,1 @@
+{"body":"{\"success\":false,\"message\":\"Validation failed\",\"errors\":[{\"field\":\"monthlyCost\",\"message\":\"Monthly cost must be greater than or equal to 0\"}]}","status":400}

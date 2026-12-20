@@ -1,0 +1,1 @@
+{"body":"{\"success\":false,\"message\":\"Validation failed\",\"errors\":[{\"field\":\"status\",\"message\":\"Status must be one of: running, stopped, maintenance, decommissioned\"},{\"field\":\"status\",\"message\":\"\\\"status\\\" must be a string\"}]}","status":400}
